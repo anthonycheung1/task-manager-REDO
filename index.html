@@ -10,10 +10,69 @@
 
   <body>
     <header class="page-header">
-      <h1>Task Manager</h1>
+      <div class="header-content">
+        <p class="eyebrow">Productivity Dashboard</p>
+        <h1>Task Manager</h1>
+        <p class="header-description">Organise your tasks and stay on top of your deadlines.</p>
+        <p id="current-date" class="current-date"></p>
+      </div>
     </header>
     <main class="main-content">
-      <p>Task Manager setup complete.</p>
+      <div class="dashboard-layout">
+        <aside class="sidebar">
+          <section class="summary-section">
+            <h2 id="summary-heading">Task Summary</h2>
+            <div class="summary-cards">
+              <article class="summary-card summary-card-total"><span id="total-count" class="summary-number">0</span><span>Total</span></article>
+              <article class="summary-card"><span id="active-count" class="summary-number">0</span><span>Active</span></article>
+              <article class="summary-card"><span id="completed-count" class="summary-number">0</span><span>Completed</span></article>
+              <article class="summary-card"><span id="due-today-count" class="summary-number">0</span><span>Due Today</span></article>
+            </div>
+          </section>
+
+          <section class="task-form-section">
+            <h2 id="form-heading">Add a Task</h2>
+            <form id="task-form">
+              <div class="form-group">
+                <label for="task-title">Task title <span class="field-description">Required</span></label>
+                <input type="text" id="task-title" name="task-title" maxlength="100" required autocomplete="off" placeholder="e.g. Finish JavaScript project">
+              </div>
+              <div class="form-group">
+                <label for="task-description">Description <span class="field-description">Optional</span></label>
+                <textarea id="task-description" name="task-description" maxlength="500" rows="4"></textarea>
+              </div>
+              <div class="form-group">
+                <label for="task-due-date">Due date</label>
+                <input type="date" id="task-due-date" name="task-due-date" required>
+              </div>
+              <div class="form-group">
+                <label for="task-priority">Priority</label>
+                <select id="task-priority" name="task-priority">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <div class="form-buttons">
+                <button type="submit" class="primary-button">Add Task</button>
+                <button type="button" id="cancel-task-button" class="secondary-button">Cancel</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+
+        <section class="task-content">
+          <div class="task-content-header">
+            <div>
+              <h2 id="tasks-heading">My Tasks</h2>
+              <p id="results-count" class="results-count"></p>
+            </div>
+          </div>
+          <section class="task-list-section">
+            <div id="task-list-container"></div>
+          </section>
+        </section>
+      </div>
     </main>
     <footer class="page-footer">
       <p>Task Manager &copy; 2026</p>
