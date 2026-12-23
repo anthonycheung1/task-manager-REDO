@@ -23,6 +23,8 @@ const defaultTasks = [
 let tasks = defaultTasks.map(task => ({ ...task }));
 let editingTaskId = null;
 let currentStatusFilter = "all";
+let currentPriorityFilter = "all";
+let currentSearch = "";
 
 const taskForm = document.querySelector("#task-form");
 const formHeading = document.querySelector("#form-heading");
@@ -34,11 +36,16 @@ const taskPriorityInput = document.querySelector("#task-priority");
 const taskListContainer = document.querySelector("#task-list-container");
 const submitTaskButton = taskForm.querySelector("button[type=submit]");
 const cancelTaskButton = document.querySelector("#cancel-task-button");
+const resultsCountElement = document.querySelector("#results-count");
 const totalCountElement = document.querySelector("#total-count");
 const activeCountElement = document.querySelector("#active-count");
 const completedCountElement = document.querySelector("#completed-count");
 const dueTodayCountElement = document.querySelector("#due-today-count");
+const taskSearchInput = document.querySelector("#task-search");
 const statusFilterButtons = document.querySelectorAll("[data-status-filter]");
+const priorityFilterButtons = document.querySelectorAll("[data-priority-filter]");
+const clearFiltersButton = document.querySelector("#clear-filters-button");
+const activeFilterSummary = document.querySelector("#active-filter-summary");
 
 function formatDate(dateString) {
   if (!dateString) return "No due date";
@@ -53,6 +60,11 @@ function displayCurrentDate() {
   currentDateElement.textContent = `Today's date: ${formattedDate}`;
 }
 
+function formatStatusLabel(status) {
+  if (status === "due-today") return "Due Today";
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
 function formatPriorityLabel(priority) {
   return priority.charAt(0).toUpperCase() + priority.slice(1);
 }
@@ -65,21 +77,60 @@ function updateSummary() {
   dueTodayCountElement.textContent = tasks.filter(t => t.dueDate === today && !t.completed).length;
 }
 
-function applyFilters() {
+function getFilteredTasks() {
+  const query = currentSearch.toLowerCase();
   const today = getToday();
-  const filtered = tasks.filter(task => {
-    if (currentStatusFilter === "active") return !task.completed;
-    if (currentStatusFilter === "completed") return task.completed;
-    if (currentStatusFilter === "due-today") return task.dueDate === today && !task.completed;
+
+  return tasks.filter(task => {
+    if (currentStatusFilter === "active" && task.completed) return false;
+    if (currentStatusFilter === "completed" && !task.completed) return false;
+    if (currentStatusFilter === "due-today" && (task.dueDate !== today || task.completed)) return false;
+    if (currentPriorityFilter !== "all" && task.priority !== currentPriorityFilter) return false;
+
+    if (query) {
+      const matchesTitle = task.title.toLowerCase().includes(query);
+      const matchesDescription = (task.description || "").toLowerCase().includes(query);
+      if (!matchesTitle && !matchesDescription) return false;
+    }
+
     return true;
   });
+}
 
+function updateFilterButtons() {
   statusFilterButtons.forEach(button => {
     button.classList.toggle("active", button.dataset.statusFilter === currentStatusFilter);
   });
+  priorityFilterButtons.forEach(button => {
+    button.classList.toggle("active", button.dataset.priorityFilter === currentPriorityFilter);
+  });
+}
 
+function updateFilterSummary() {
+  const activeFilters = [];
+  if (currentStatusFilter !== "all") activeFilters.push(`Status: ${formatStatusLabel(currentStatusFilter)}`);
+  if (currentPriorityFilter !== "all") activeFilters.push(`Priority: ${formatPriorityLabel(currentPriorityFilter)}`);
+  if (currentSearch !== "") activeFilters.push(`Search: "${currentSearch}"`);
+
+  activeFilterSummary.textContent = activeFilters.length > 0 ? `Active filters: ${activeFilters.join(" • ")}` : "";
+  clearFiltersButton.hidden = activeFilters.length === 0;
+}
+
+function clearAllFilters() {
+  currentStatusFilter = "all";
+  currentPriorityFilter = "all";
+  currentSearch = "";
+  taskSearchInput.value = "";
+  applyFilters();
+}
+
+function applyFilters() {
+  const filteredTasks = getFilteredTasks();
   updateSummary();
-  renderTasks(filtered);
+  updateFilterButtons();
+  updateFilterSummary();
+  renderTasks(filteredTasks);
+  resultsCountElement.textContent = filteredTasks.length === 1 ? "1 task" : `${filteredTasks.length} tasks`;
 }
 
 statusFilterButtons.forEach(button => {
@@ -87,6 +138,20 @@ statusFilterButtons.forEach(button => {
     currentStatusFilter = button.dataset.statusFilter;
     applyFilters();
   });
+});
+
+priorityFilterButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    currentPriorityFilter = button.dataset.priorityFilter;
+    applyFilters();
+  });
+});
+
+clearFiltersButton.addEventListener("click", clearAllFilters);
+
+taskSearchInput.addEventListener("input", () => {
+  currentSearch = taskSearchInput.value.trim();
+  applyFilters();
 });
 
 function toggleTask(taskId) {
@@ -120,8 +185,35 @@ function deleteTask(taskId) {
 
 function renderTasks(tasksToDisplay) {
   taskListContainer.replaceChildren();
-  const today = getToday();
 
+  if (tasks.length === 0) {
+    const emptyMessage = document.createElement("div");
+    emptyMessage.className = "empty-state";
+    const emptyHeading = document.createElement("h3");
+    emptyHeading.textContent = "No tasks yet";
+    const emptyBody = document.createElement("p");
+    emptyBody.textContent = "Add your first task using the form.";
+    emptyMessage.append(emptyHeading, emptyBody);
+    taskListContainer.appendChild(emptyMessage);
+    return;
+  }
+
+  if (tasksToDisplay.length === 0) {
+    const emptyMessage = document.createElement("div");
+    emptyMessage.className = "empty-state";
+    const emptyText = document.createElement("p");
+    emptyText.textContent = "No tasks match the selected filter.";
+    const resetButton = document.createElement("button");
+    resetButton.type = "button";
+    resetButton.className = "clear-filters-button";
+    resetButton.textContent = "Clear Filters";
+    resetButton.addEventListener("click", clearAllFilters);
+    emptyMessage.append(emptyText, resetButton);
+    taskListContainer.appendChild(emptyMessage);
+    return;
+  }
+
+  const today = getToday();
   tasksToDisplay.forEach(task => {
     const taskCard = document.createElement("article");
     taskCard.className = "task-card";

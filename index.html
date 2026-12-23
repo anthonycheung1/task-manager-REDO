@@ -70,6 +70,12 @@
           </div>
           <section class="filters-section">
             <h3>Filter Tasks</h3>
+            <div class="search-group">
+              <label for="task-search">Search tasks</label>
+              <input type="search" id="task-search" name="task-search" placeholder="Search by title or description...">
+            </div>
+            <div id="active-filter-summary" class="active-filter-summary"></div>
+            <button type="button" id="clear-filters-button" class="clear-filters-button" hidden>Clear Filters</button>
             <fieldset class="filter-group">
               <legend class="filter-label">Status</legend>
               <div class="filter-buttons">
@@ -77,6 +83,15 @@
                 <button type="button" class="filter-button" data-status-filter="active">Active</button>
                 <button type="button" class="filter-button" data-status-filter="completed">Completed</button>
                 <button type="button" class="filter-button" data-status-filter="due-today">Due Today</button>
+              </div>
+            </fieldset>
+            <fieldset class="filter-group">
+              <legend class="filter-label">Priority</legend>
+              <div class="filter-buttons">
+                <button type="button" class="filter-button active" data-priority-filter="all">All</button>
+                <button type="button" class="filter-button" data-priority-filter="low">Low</button>
+                <button type="button" class="filter-button" data-priority-filter="medium">Medium</button>
+                <button type="button" class="filter-button" data-priority-filter="high">High</button>
               </div>
             </fieldset>
           </section>

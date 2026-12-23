@@ -330,3 +330,52 @@ select {
   border-color: #1f4e79;
   color: #ffffff;
 }
+
+.results-count {
+  color: #595959;
+  font-size: 0.9rem;
+}
+
+.search-group {
+  margin-top: 1rem;
+}
+
+.search-group label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: bold;
+}
+
+.search-group input {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #bfc6ce;
+  border-radius: 6px;
+}
+
+.empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #595959;
+}
+
+.empty-state h3 {
+  margin-bottom: 0.5rem;
+  color: #333333;
+}
+
+.active-filter-summary {
+  margin-top: 1rem;
+  color: #555555;
+  font-size: 0.9rem;
+}
+
+.clear-filters-button {
+  margin-top: 0.75rem;
+  border: none;
+  background: none;
+  color: #1f4e79;
+  cursor: pointer;
+  font-weight: bold;
+  text-decoration: underline;
+}
