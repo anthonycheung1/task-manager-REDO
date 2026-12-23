@@ -10,9 +10,7 @@ function getToday() {
 
 function getNextTaskId() {
   let highestTaskId = 0;
-  for (const task of tasks) {
-    highestTaskId = Math.max(highestTaskId, task.id);
-  }
+  for (const task of tasks) highestTaskId = Math.max(highestTaskId, task.id);
   return highestTaskId + 1;
 }
 
@@ -35,6 +33,10 @@ const taskPriorityInput = document.querySelector("#task-priority");
 const taskListContainer = document.querySelector("#task-list-container");
 const submitTaskButton = taskForm.querySelector("button[type=submit]");
 const cancelTaskButton = document.querySelector("#cancel-task-button");
+const totalCountElement = document.querySelector("#total-count");
+const activeCountElement = document.querySelector("#active-count");
+const completedCountElement = document.querySelector("#completed-count");
+const dueTodayCountElement = document.querySelector("#due-today-count");
 
 function formatDate(dateString) {
   if (!dateString) return "No due date";
@@ -53,17 +55,31 @@ function formatPriorityLabel(priority) {
   return priority.charAt(0).toUpperCase() + priority.slice(1);
 }
 
+function updateSummary() {
+  const today = getToday();
+  totalCountElement.textContent = tasks.length;
+  activeCountElement.textContent = tasks.filter(t => !t.completed).length;
+  completedCountElement.textContent = tasks.filter(t => t.completed).length;
+  dueTodayCountElement.textContent = tasks.filter(t => t.dueDate === today && !t.completed).length;
+}
+
+function toggleTask(taskId) {
+  const task = tasks.find(item => item.id === taskId);
+  if (!task) return;
+  task.completed = !task.completed;
+  updateSummary();
+  renderTasks(tasks);
+}
+
 function editTask(taskId) {
   const task = tasks.find(item => item.id === taskId);
   if (!task) return;
-
   taskTitleInput.value = task.title;
   taskDescriptionInput.value = task.description;
   taskDueDateInput.min = "";
   taskDueDateInput.value = task.dueDate;
   taskPriorityInput.value = task.priority;
   editingTaskId = taskId;
-
   formHeading.textContent = "Edit Task";
   submitTaskButton.textContent = "Save Changes";
   taskTitleInput.focus();
@@ -72,29 +88,29 @@ function editTask(taskId) {
 function deleteTask(taskId) {
   const task = tasks.find(item => item.id === taskId);
   if (!task || !confirm(`Delete "${task.title}"?`)) return;
-
   tasks = tasks.filter(item => item.id !== taskId);
   if (editingTaskId === taskId) resetForm();
+  updateSummary();
   renderTasks(tasks);
 }
 
 function renderTasks(tasksToDisplay) {
   taskListContainer.replaceChildren();
+  const today = getToday();
 
   tasksToDisplay.forEach(task => {
     const taskCard = document.createElement("article");
     taskCard.className = "task-card";
+    if (task.completed) taskCard.classList.add("completed");
+    if (task.dueDate < today && !task.completed) taskCard.classList.add("overdue");
 
     const taskHeader = document.createElement("div");
     taskHeader.className = "task-header";
-
     const taskTitle = document.createElement("h3");
     taskTitle.textContent = task.title;
-
     const priorityBadge = document.createElement("span");
     priorityBadge.className = `priority-badge priority-${task.priority}`;
     priorityBadge.textContent = formatPriorityLabel(task.priority);
-
     taskHeader.append(taskTitle, priorityBadge);
 
     const description = document.createElement("p");
@@ -105,23 +121,33 @@ function renderTasks(tasksToDisplay) {
     dueDate.className = "task-due-date";
     dueDate.textContent = `Due: ${formatDate(task.dueDate)}`;
 
+    const completionContainer = document.createElement("div");
+    completionContainer.className = "completion-control";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = task.completed;
+    checkbox.id = `task-${task.id}`;
+    checkbox.addEventListener("change", () => toggleTask(task.id));
+    const checkboxLabel = document.createElement("label");
+    checkboxLabel.htmlFor = checkbox.id;
+    checkboxLabel.textContent = task.completed ? "Mark as incomplete" : "Mark as complete";
+    completionContainer.append(checkbox, checkboxLabel);
+
     const actionButtons = document.createElement("div");
     actionButtons.className = "task-actions";
-
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "edit-button";
     editButton.textContent = "Edit";
     editButton.addEventListener("click", () => editTask(task.id));
-
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "delete-button";
     deleteButton.textContent = "Delete";
     deleteButton.addEventListener("click", () => deleteTask(task.id));
-
     actionButtons.append(editButton, deleteButton);
-    taskCard.append(taskHeader, description, dueDate, actionButtons);
+
+    taskCard.append(taskHeader, description, dueDate, completionContainer, actionButtons);
     taskListContainer.appendChild(taskCard);
   });
 }
@@ -141,27 +167,21 @@ cancelTaskButton.addEventListener("click", resetForm);
 
 taskForm.addEventListener("submit", event => {
   event.preventDefault();
-
   const title = taskTitleInput.value.trim();
   const description = taskDescriptionInput.value.trim();
   const dueDate = taskDueDateInput.value;
   const priority = taskPriorityInput.value;
-
   if (!title || !dueDate) return;
 
   if (editingTaskId !== null) {
     const task = tasks.find(item => item.id === editingTaskId);
-    if (task) {
-      task.title = title;
-      task.description = description;
-      task.dueDate = dueDate;
-      task.priority = priority;
-    }
+    if (task) Object.assign(task, { title, description, dueDate, priority });
   } else {
     tasks.push({ id: getNextTaskId(), title, description, dueDate, priority, completed: false });
   }
 
   resetForm();
+  updateSummary();
   renderTasks(tasks);
 });
 
@@ -169,4 +189,5 @@ displayCurrentDate();
 const initialToday = getToday();
 taskDueDateInput.min = initialToday;
 taskDueDateInput.value = initialToday;
+updateSummary();
 renderTasks(tasks);
