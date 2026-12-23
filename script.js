@@ -8,6 +8,14 @@ function getToday() {
   return `${year}-${month}-${day}`;
 }
 
+function getNextTaskId() {
+  let highestTaskId = 0;
+  for (const task of tasks) {
+    highestTaskId = Math.max(highestTaskId, task.id);
+  }
+  return highestTaskId + 1;
+}
+
 const defaultTasks = [
   {
     id: 1,
@@ -37,13 +45,19 @@ const defaultTasks = [
 
 let tasks = defaultTasks.map(task => ({ ...task }));
 
-const taskListContainer = document.querySelector("#task-list-container");
+const taskForm = document.querySelector("#task-form");
+const formHeading = document.querySelector("#form-heading");
 const currentDateElement = document.querySelector("#current-date");
+const taskTitleInput = document.querySelector("#task-title");
+const taskDescriptionInput = document.querySelector("#task-description");
+const taskDueDateInput = document.querySelector("#task-due-date");
+const taskPriorityInput = document.querySelector("#task-priority");
+const taskListContainer = document.querySelector("#task-list-container");
+const submitTaskButton = taskForm.querySelector("button[type=submit]");
+const cancelTaskButton = document.querySelector("#cancel-task-button");
 
 function formatDate(dateString) {
-  if (!dateString) {
-    return "No due date";
-  }
+  if (!dateString) return "No due date";
   const date = new Date(`${dateString}T00:00:00`);
   return date.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -91,5 +105,43 @@ function renderTasks(tasksToDisplay) {
   });
 }
 
+function resetForm() {
+  taskForm.reset();
+  const today = getToday();
+  taskDueDateInput.min = today;
+  taskDueDateInput.value = today;
+  taskPriorityInput.value = "medium";
+  formHeading.textContent = "Add a Task";
+  submitTaskButton.textContent = "Add Task";
+}
+
+cancelTaskButton.addEventListener("click", resetForm);
+
+taskForm.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const title = taskTitleInput.value.trim();
+  const description = taskDescriptionInput.value.trim();
+  const dueDate = taskDueDateInput.value;
+  const priority = taskPriorityInput.value;
+
+  if (!title || !dueDate) return;
+
+  tasks.push({
+    id: getNextTaskId(),
+    title,
+    description,
+    dueDate,
+    priority,
+    completed: false
+  });
+
+  resetForm();
+  renderTasks(tasks);
+});
+
 displayCurrentDate();
+const initialToday = getToday();
+taskDueDateInput.min = initialToday;
+taskDueDateInput.value = initialToday;
 renderTasks(tasks);
