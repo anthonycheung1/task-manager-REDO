@@ -22,6 +22,7 @@ const defaultTasks = [
 
 let tasks = defaultTasks.map(task => ({ ...task }));
 let editingTaskId = null;
+let currentStatusFilter = "all";
 
 const taskForm = document.querySelector("#task-form");
 const formHeading = document.querySelector("#form-heading");
@@ -37,6 +38,7 @@ const totalCountElement = document.querySelector("#total-count");
 const activeCountElement = document.querySelector("#active-count");
 const completedCountElement = document.querySelector("#completed-count");
 const dueTodayCountElement = document.querySelector("#due-today-count");
+const statusFilterButtons = document.querySelectorAll("[data-status-filter]");
 
 function formatDate(dateString) {
   if (!dateString) return "No due date";
@@ -63,12 +65,35 @@ function updateSummary() {
   dueTodayCountElement.textContent = tasks.filter(t => t.dueDate === today && !t.completed).length;
 }
 
+function applyFilters() {
+  const today = getToday();
+  const filtered = tasks.filter(task => {
+    if (currentStatusFilter === "active") return !task.completed;
+    if (currentStatusFilter === "completed") return task.completed;
+    if (currentStatusFilter === "due-today") return task.dueDate === today && !task.completed;
+    return true;
+  });
+
+  statusFilterButtons.forEach(button => {
+    button.classList.toggle("active", button.dataset.statusFilter === currentStatusFilter);
+  });
+
+  updateSummary();
+  renderTasks(filtered);
+}
+
+statusFilterButtons.forEach(button => {
+  button.addEventListener("click", () => {
+    currentStatusFilter = button.dataset.statusFilter;
+    applyFilters();
+  });
+});
+
 function toggleTask(taskId) {
   const task = tasks.find(item => item.id === taskId);
   if (!task) return;
   task.completed = !task.completed;
-  updateSummary();
-  renderTasks(tasks);
+  applyFilters();
 }
 
 function editTask(taskId) {
@@ -90,8 +115,7 @@ function deleteTask(taskId) {
   if (!task || !confirm(`Delete "${task.title}"?`)) return;
   tasks = tasks.filter(item => item.id !== taskId);
   if (editingTaskId === taskId) resetForm();
-  updateSummary();
-  renderTasks(tasks);
+  applyFilters();
 }
 
 function renderTasks(tasksToDisplay) {
@@ -181,13 +205,11 @@ taskForm.addEventListener("submit", event => {
   }
 
   resetForm();
-  updateSummary();
-  renderTasks(tasks);
+  applyFilters();
 });
 
 displayCurrentDate();
 const initialToday = getToday();
 taskDueDateInput.min = initialToday;
 taskDueDateInput.value = initialToday;
-updateSummary();
-renderTasks(tasks);
+applyFilters();
