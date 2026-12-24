@@ -43,6 +43,7 @@ function saveTasks() {
 
 let tasks = loadTasks();
 let editingTaskId = null;
+let originalDueDate = null;
 let currentStatusFilter = "all";
 let currentPriorityFilter = "all";
 let currentSearch = "";
@@ -57,6 +58,9 @@ const taskPriorityInput = document.querySelector("#task-priority");
 const taskListContainer = document.querySelector("#task-list-container");
 const submitTaskButton = taskForm.querySelector("button[type=submit]");
 const cancelTaskButton = document.querySelector("#cancel-task-button");
+const userFeedback = document.querySelector("#user-feedback");
+const feedbackMessage = document.querySelector("#feedback-message");
+const dismissFeedbackButton = document.querySelector("#dismiss-feedback-button");
 const resultsCountElement = document.querySelector("#results-count");
 const totalCountElement = document.querySelector("#total-count");
 const activeCountElement = document.querySelector("#active-count");
@@ -67,6 +71,24 @@ const statusFilterButtons = document.querySelectorAll("[data-status-filter]");
 const priorityFilterButtons = document.querySelectorAll("[data-priority-filter]");
 const clearFiltersButton = document.querySelector("#clear-filters-button");
 const activeFilterSummary = document.querySelector("#active-filter-summary");
+
+function showFeedback(message, type = "success") {
+  feedbackMessage.textContent = message;
+  userFeedback.className = `user-feedback ${type}`;
+  userFeedback.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
+  dismissFeedbackButton.hidden = false;
+}
+
+function clearFeedback() {
+  feedbackMessage.textContent = "";
+  userFeedback.className = "user-feedback";
+  userFeedback.setAttribute("aria-live", "polite");
+  dismissFeedbackButton.hidden = true;
+}
+
+dismissFeedbackButton.addEventListener("click", clearFeedback);
+taskTitleInput.addEventListener("input", updateSubmitButton);
+taskDueDateInput.addEventListener("input", () => taskDueDateInput.setCustomValidity(""));
 
 function formatDate(dateString) {
   if (!dateString) return "No due date";
@@ -119,12 +141,8 @@ function getFilteredTasks() {
 }
 
 function updateFilterButtons() {
-  statusFilterButtons.forEach(button => {
-    button.classList.toggle("active", button.dataset.statusFilter === currentStatusFilter);
-  });
-  priorityFilterButtons.forEach(button => {
-    button.classList.toggle("active", button.dataset.priorityFilter === currentPriorityFilter);
-  });
+  statusFilterButtons.forEach(button => button.classList.toggle("active", button.dataset.statusFilter === currentStatusFilter));
+  priorityFilterButtons.forEach(button => button.classList.toggle("active", button.dataset.priorityFilter === currentPriorityFilter));
 }
 
 function updateFilterSummary() {
@@ -154,22 +172,17 @@ function applyFilters() {
   resultsCountElement.textContent = filteredTasks.length === 1 ? "1 task" : `${filteredTasks.length} tasks`;
 }
 
-statusFilterButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    currentStatusFilter = button.dataset.statusFilter;
-    applyFilters();
-  });
-});
+statusFilterButtons.forEach(button => button.addEventListener("click", () => {
+  currentStatusFilter = button.dataset.statusFilter;
+  applyFilters();
+}));
 
-priorityFilterButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    currentPriorityFilter = button.dataset.priorityFilter;
-    applyFilters();
-  });
-});
+priorityFilterButtons.forEach(button => button.addEventListener("click", () => {
+  currentPriorityFilter = button.dataset.priorityFilter;
+  applyFilters();
+}));
 
 clearFiltersButton.addEventListener("click", clearAllFilters);
-
 taskSearchInput.addEventListener("input", () => {
   currentSearch = taskSearchInput.value.trim();
   applyFilters();
@@ -181,6 +194,7 @@ function toggleTask(taskId) {
   task.completed = !task.completed;
   saveTasks();
   applyFilters();
+  showFeedback(task.completed ? `"${task.title}" marked as complete.` : `"${task.title}" marked as incomplete.`, "success");
 }
 
 function editTask(taskId) {
@@ -192,8 +206,10 @@ function editTask(taskId) {
   taskDueDateInput.value = task.dueDate;
   taskPriorityInput.value = task.priority;
   editingTaskId = taskId;
+  originalDueDate = task.dueDate;
   formHeading.textContent = "Edit Task";
   submitTaskButton.textContent = "Save Changes";
+  updateSubmitButton();
   taskTitleInput.focus();
 }
 
@@ -204,6 +220,7 @@ function deleteTask(taskId) {
   if (editingTaskId === taskId) resetForm();
   saveTasks();
   applyFilters();
+  showFeedback("Task deleted.", "success");
 }
 
 function renderTasks(tasksToDisplay) {
@@ -298,11 +315,23 @@ function resetForm() {
   taskDueDateInput.value = today;
   taskPriorityInput.value = "medium";
   editingTaskId = null;
+  originalDueDate = null;
   formHeading.textContent = "Add a Task";
   submitTaskButton.textContent = "Add Task";
+  updateSubmitButton();
 }
 
-cancelTaskButton.addEventListener("click", resetForm);
+function cancelTask() {
+  const wasEditing = editingTaskId !== null;
+  resetForm();
+  showFeedback(wasEditing ? "Task editing cancelled." : "Task form cleared.", "success");
+}
+
+function updateSubmitButton() {
+  submitTaskButton.disabled = taskTitleInput.value.trim() === "";
+}
+
+cancelTaskButton.addEventListener("click", cancelTask);
 
 taskForm.addEventListener("submit", event => {
   event.preventDefault();
@@ -310,13 +339,32 @@ taskForm.addEventListener("submit", event => {
   const description = taskDescriptionInput.value.trim();
   const dueDate = taskDueDateInput.value;
   const priority = taskPriorityInput.value;
-  if (!title || !dueDate) return;
+
+  if (title === "") {
+    showFeedback("Please enter a task title.", "error");
+    taskTitleInput.focus();
+    return;
+  }
+  if (!dueDate) {
+    showFeedback("Please select a due date.", "error");
+    taskDueDateInput.focus();
+    return;
+  }
+
+  const today = getToday();
+  const isKeepingExistingPastDate = editingTaskId !== null && dueDate === originalDueDate;
+  if (!isKeepingExistingPastDate && dueDate < today) {
+    showFeedback("Please select today or a future date.", "error");
+    return;
+  }
 
   if (editingTaskId !== null) {
     const task = tasks.find(item => item.id === editingTaskId);
     if (task) Object.assign(task, { title, description, dueDate, priority });
+    showFeedback("Task updated successfully.", "success");
   } else {
     tasks.push({ id: getNextTaskId(), title, description, dueDate, priority, completed: false });
+    showFeedback("Task added successfully.", "success");
   }
 
   saveTasks();
@@ -328,4 +376,5 @@ displayCurrentDate();
 const initialToday = getToday();
 taskDueDateInput.min = initialToday;
 taskDueDateInput.value = initialToday;
+updateSubmitButton();
 applyFilters();
