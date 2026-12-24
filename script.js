@@ -20,7 +20,28 @@ const defaultTasks = [
   { id: 3, title: "Pay bills", description: "Pay outstanding bills.", dueDate: getToday(), priority: "high", completed: false }
 ];
 
-let tasks = defaultTasks.map(task => ({ ...task }));
+const tasksKey = "tasksKey";
+
+function loadTasks() {
+  try {
+    const storedTasks = localStorage.getItem(tasksKey);
+    if (!storedTasks) return defaultTasks.map(task => ({ ...task }));
+    const parsed = JSON.parse(storedTasks);
+    return Array.isArray(parsed) ? parsed : defaultTasks.map(task => ({ ...task }));
+  } catch {
+    return defaultTasks.map(task => ({ ...task }));
+  }
+}
+
+function saveTasks() {
+  try {
+    localStorage.setItem(tasksKey, JSON.stringify(tasks));
+  } catch (error) {
+    console.warn("Unable to save tasks to localStorage: ", error);
+  }
+}
+
+let tasks = loadTasks();
 let editingTaskId = null;
 let currentStatusFilter = "all";
 let currentPriorityFilter = "all";
@@ -158,6 +179,7 @@ function toggleTask(taskId) {
   const task = tasks.find(item => item.id === taskId);
   if (!task) return;
   task.completed = !task.completed;
+  saveTasks();
   applyFilters();
 }
 
@@ -180,6 +202,7 @@ function deleteTask(taskId) {
   if (!task || !confirm(`Delete "${task.title}"?`)) return;
   tasks = tasks.filter(item => item.id !== taskId);
   if (editingTaskId === taskId) resetForm();
+  saveTasks();
   applyFilters();
 }
 
@@ -296,6 +319,7 @@ taskForm.addEventListener("submit", event => {
     tasks.push({ id: getNextTaskId(), title, description, dueDate, priority, completed: false });
   }
 
+  saveTasks();
   resetForm();
   applyFilters();
 });
